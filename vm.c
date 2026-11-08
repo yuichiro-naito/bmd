@@ -491,17 +491,19 @@ remove_taps(struct vm *vm)
 int
 activate_taps(struct vm *vm)
 {
-	int s;
+	int s, rc = 0;
 	struct net_conf *nc;
 
 	while ((s = socket(AF_LOCAL, SOCK_DGRAM, 0)) < 0)
 		if (errno != EAGAIN && errno != EINTR)
 			return -1;
 	STAILQ_FOREACH(nc, &vm->taps, next)
-		if (activate_tap(s, nc->tap) < 0)
+		if (activate_tap(s, nc->tap) < 0) {
 			ERR("failed to up %s\n", nc->tap);
+			rc = -1;
+		}
 	close(s);
-	return 0;
+	return rc;
 }
 
 int
