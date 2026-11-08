@@ -1874,6 +1874,7 @@ allocate_virt_console(struct vm *vm)
 err:
 	free(u);
 	free(l);
+	ERR("failed to assign virtio-console for vm %s\n", conf->name);
 	return -1;
 }
 
@@ -1905,6 +1906,7 @@ boot_virtual_machine(struct vm_entry *vm_ent)
 	int rc;
 	struct vm_conf *conf = VM_CONF(vm_ent);
 	char *name = conf->name;
+	struct vm *vm;
 
 	if (set_vm_method(vm_ent, VM_CONF_ENT(vm_ent)) < 0 ||
 	    set_loader_method(vm_ent, VM_CONF_ENT(vm_ent)) < 0) {
@@ -1936,29 +1938,30 @@ boot_virtual_machine(struct vm_entry *vm_ent)
 		open_err_logfile(vm_ent);
 
 	if (VM_STATE(vm_ent) == TERMINATE) {
+		vm = VM_PTR(vm_ent);
 		init_plugin_results(vm_ent);
 		if (assign_vf_devices(vm_ent) < 0)
 			return -1;
-		if (assign_taps(VM_PTR(vm_ent)) < 0)
-			return -1;
-		if (activate_taps(VM_PTR(vm_ent)) < 0) {
-			remove_taps(VM_PTR(vm_ent));
-			return -1;
-		}
+		if (allocate_virt_console(vm) < 0)
+			goto error_out0;
+		if (assign_taps(vm) < 0)
+			goto error_out1;
+		if (activate_taps(vm) < 0)
+			goto error_out2;
 		if ((rc = call_prestart_plugins(vm_ent)) > 0)
 			return 0;
 		if (rc < 0) {
 			ERR("%s\n", "failed to call prestart plugins");
-			remove_taps(VM_PTR(vm_ent));
+		error_out2:
+			remove_taps(vm);
+		error_out1:
+			clear_virt_console(vm);
+		error_out0:
+			clear_vf_devices(vm);
 			return -1;
 		}
 	}
 	if (VM_STATE(vm_ent) == TERMINATE || VM_STATE(vm_ent) == PRESTART) {
-		if (allocate_virt_console(VM_PTR(vm_ent)) < 0) {
-			ERR("failed to assign virtio-console for vm %s\n",
-			    name);
-			return -1;
-		}
 		rc = load_virtual_machine(vm_ent);
 		if (rc <= -2)
 			goto force_kill;
