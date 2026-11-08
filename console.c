@@ -197,6 +197,7 @@ attach_console(int fd)
 
 	signal(SIGINT, sighandler_stop);
 	signal(SIGTERM, sighandler_stop);
+	signal(SIGPIPE, SIG_IGN);
 
 	if ((out_pid = fork()) < 0)
 		return -1;
