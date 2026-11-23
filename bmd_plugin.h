@@ -97,6 +97,10 @@ enum STATE {
 	for ((hc) = get_hda_conf((conf)); (hc) != NULL; \
 	     (hc) = next_hda_conf((hc)))
 
+#define PASSTHRU_CONF_FOREACH(pc, conf)                      \
+	for ((pc) = get_passthru_conf((conf)); (pc) != NULL; \
+	     (pc) = next_passthru_conf((pc)))
+
 #define TAPS_FOREACH(nc, vm) \
 	for ((nc) = get_taps((vm)); (nc) != NULL; (nc) = next_net_conf((nc)))
 
