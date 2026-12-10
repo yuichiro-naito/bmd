@@ -38,7 +38,7 @@
 #include "conf.h"
 #include "iov_pool.h"
 
-#define BMD_VERSION "3.7"
+#define BMD_VERSION "3.8"
 
 #define UID_NOBODY  65534
 #define GID_NOBODY  65534
